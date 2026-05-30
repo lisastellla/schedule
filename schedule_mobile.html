@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="排班系統">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#178f6a">
+<title>排班系統</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --green:#178f6a;--gl:#EAF3DE;--gd:#27500A;
+  --ol:#FAEEDA;--od:#633806;
+  --bg:#f4f4f2;--card:#fff;--border:#e2e2df;
+  --text:#1a1a18;--sub:#8a8a84;--red:#E24B4A;
+}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.app{max-width:430px;margin:0 auto;padding:14px 12px 90px}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding:0 2px}
+.hdr-left .title{font-size:20px;font-weight:700;letter-spacing:-0.5px}
+.hdr-left .sub{font-size:11px;color:var(--sub);margin-top:1px}
+.clk{font-size:15px;font-weight:700;color:var(--green);letter-spacing:2px}
+.saved-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-left:6px;vertical-align:middle;opacity:0;transition:opacity 0.3s}
+.saved-dot.show{opacity:1}
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:rgba(255,255,255,0.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:0.5px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom,0px)}
+.bnav button{flex:1;padding:10px 4px 8px;background:none;border:none;font-family:'Noto Sans JP',sans-serif;font-size:10px;color:var(--sub);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color 0.15s}
+.bnav button .icon{font-size:22px;line-height:1}
+.bnav button.active{color:var(--green)}
+.tab{display:none}.tab.active{display:block}
+.card{background:var(--card);border:0.5px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,0.05)}
+.sec{font-size:10px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.mrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mbtn{width:36px;height:36px;border-radius:10px;border:0.5px solid var(--border);background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--text)}
+.mbtn:disabled{opacity:0.2;cursor:default}
+.mlbl{font-size:16px;font-weight:700;color:var(--text)}
+/* 员工管理 */
+.emp-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.emp-row{display:flex;align-items:center;gap:8px}
+.emp-num{width:22px;font-size:12px;color:var(--sub);font-weight:600;flex-shrink:0;text-align:right}
+.emp-input{flex:1;padding:8px 10px;border:0.5px solid var(--border);border-radius:10px;font-size:14px;background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;outline:none}
+.emp-input:focus{background:var(--card);border-color:var(--green);box-shadow:0 0 0 2px #178f6a22}
+.emp-save-btn{width:100%;padding:11px;background:var(--green);color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans JP',sans-serif;margin-top:4px}
+/* chips */
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.chip{padding:6px 13px;border-radius:20px;border:0.5px solid var(--border);font-size:12px;cursor:pointer;background:none;color:var(--sub);font-family:'Noto Sans JP',sans-serif;font-weight:500}
+.chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+.chip.empty-chip{border-style:dashed;color:#ccc}
+/* days */
+.day-item{border-bottom:0.5px solid var(--border);padding:12px 0}
+.day-item:last-child{border-bottom:none}
+.day-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.day-name{font-size:15px;font-weight:600;color:var(--text)}
+.day-name.wk{color:var(--red)}.day-name.td{color:var(--green)}
+.day-date{font-size:12px;color:var(--sub)}
+.tog{width:44px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;flex-shrink:0;transition:background 0.2s;outline:none}
+.tog.on{background:var(--green)}.tog.off{background:#ccc}
+.tog::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;transition:left 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+.tog.on::after{left:23px}.tog.off::after{left:3px}
+.time-row{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:8px 10px}
+.time-block{flex:1;display:flex;flex-direction:column;gap:3px}
+.time-lbl{font-size:10px;color:var(--sub);font-weight:500;text-align:center}
+.time-input{width:100%;padding:8px 4px;font-size:16px;font-weight:600;border:none;background:transparent;color:var(--text);font-family:'Noto Sans JP',sans-serif;text-align:center;outline:none;border-radius:8px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.time-input::-webkit-datetime-edit-ampm-field{display:none!important;width:0;overflow:hidden}
+.time-input:focus{background:var(--card);box-shadow:0 0 0 2px var(--green)}
+.time-sep{font-size:18px;color:var(--sub);font-weight:300;flex-shrink:0}
+.save-btn{width:100%;padding:14px;background:var(--green);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Noto Sans JP',sans-serif;margin-top:12px;letter-spacing:0.3px}
+.save-btn:active{background:var(--gd);transform:scale(0.98)}
+/* team */
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat-box{background:var(--card);border:0.5px solid var(--border);border-radius:14px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,0.04)}
+.slbl{font-size:11px;color:var(--sub);margin-bottom:4px}
+.snum{font-size:26px;font-weight:700}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--border)}
+.prow:last-child{border-bottom:none}
+.av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.pname{font-size:13px;font-weight:600;flex:1}
+.ptime{font-size:11px;color:var(--sub);margin-right:4px}
+.badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;white-space:nowrap;flex-shrink:0}
+.bg{background:var(--gl);color:var(--gd)}
+.by{background:var(--ol);color:var(--od)}
+.bn{background:#f0f0ee;color:var(--sub)}
+/* leave */
+.fg{margin-bottom:12px}
+.fl{font-size:12px;color:var(--sub);display:block;margin-bottom:5px;font-weight:500}
+select,input[type=date],textarea{width:100%;padding:10px 12px;border:0.5px solid var(--border);border-radius:10px;font-size:14px;background:var(--card);color:var(--text);font-family:'Noto Sans JP',sans-serif;-webkit-appearance:none;appearance:none}
+textarea{height:72px;resize:none}
+.d2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.li{padding:11px 0;border-bottom:0.5px solid var(--border)}
+.li:last-child{border-bottom:none}
+.ltop{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.ln{font-size:13px;font-weight:600}
+.del{background:none;border:none;cursor:pointer;color:var(--sub);font-size:20px;padding:0;line-height:1}
+.empty{font-size:12px;color:var(--sub);padding:8px 0}
+.hint{font-size:11px;color:var(--sub);margin-bottom:10px;line-height:1.6}
+.install-banner{background:var(--gl);border:0.5px solid #b0d88a;border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.ib-icon{font-size:24px;flex-shrink:0}
+.ib-text{font-size:12px;color:var(--gd);line-height:1.5;flex:1}
+.ib-text strong{font-weight:700}
+.ib-close{background:none;border:none;cursor:pointer;color:var(--gd);font-size:18px;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <div class="hdr-left">
+      <div class="title">排班系統 <span class="saved-dot" id="saved-dot"></span></div>
+      <div class="sub" id="today-str"></div>
+    </div>
+    <div class="clk" id="clock"></div>
+  </div>
+
+  <div class="install-banner" id="install-banner">
+    <div class="ib-icon">📲</div>
+    <div class="ib-text"><strong>加入主畫面</strong><br>Safari → 分享 → 「加入主畫面」，像App一樣使用</div>
+    <button class="ib-close" onclick="dismissBanner()">×</button>
+  </div>
+
+  <!-- 班表 -->
+  <div id="tab-schedule" class="tab active">
+    <div class="card">
+      <div class="sec">員工名單</div>
+      <div class="emp-list" id="emp-list"></div>
+      <button class="emp-save-btn" onclick="saveEmpNames()">✓ 儲存名單</button>
+    </div>
+    <div class="card">
+      <div class="sec" style="margin-bottom:8px">選擇員工填寫班表</div>
+      <div class="chips" id="emp-chips"></div>
+      <div class="mrow">
+        <button class="mbtn" id="btn-prev" onclick="changeMonth(-1)">‹</button>
+        <div class="mlbl" id="month-lbl"></div>
+        <button class="mbtn" id="btn-next" onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="hint">📌 開啟開關選擇上班時間，儲存後資料自動保存</div>
+      <div id="days-list"></div>
+      <button class="save-btn" onclick="saveSchedule()">✓ 儲存班表</button>
+    </div>
+  </div>
+
+  <!-- 团队 -->
+  <div id="tab-team" class="tab">
+    <div class="stat-row">
+      <div class="stat-box"><div class="slbl">今日可上班</div><div class="snum" id="cnt-avail" style="color:var(--green)">0</div></div>
+      <div class="stat-box"><div class="slbl">今日請假</div><div class="snum" id="cnt-leave" style="color:var(--od)">0</div></div>
+    </div>
+    <div class="card">
+      <div class="sec">今日全員狀態</div>
+      <div id="team-list"></div>
+    </div>
+  </div>
+
+  <!-- 请假 -->
+  <div id="tab-leave" class="tab">
+    <div class="card">
+      <div class="sec">申請請假</div>
+      <div class="fg"><label class="fl">員工</label><select id="lv-emp"></select></div>
+      <div class="fg"><label class="fl">假別</label>
+        <select id="lv-type"><option>病假</option><option>事假</option><option>其他</option></select>
+      </div>
+      <div class="fg d2">
+        <div><label class="fl">開始日期</label><input type="date" id="lv-start"></div>
+        <div><label class="fl">結束日期</label><input type="date" id="lv-end"></div>
+      </div>
+      <div class="fg"><label class="fl">事由（選填）</label>
+        <textarea id="lv-reason" placeholder="請簡述請假原因..."></textarea>
+      </div>
+      <button class="save-btn" onclick="submitLeave()">提交請假</button>
+    </div>
+    <div class="card">
+      <div class="sec">請假記錄</div>
+      <div id="leave-list"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="bnav">
+  <button class="active" onclick="goTab('schedule',this)"><span class="icon">📅</span>班表</button>
+  <button onclick="goTab('team',this)"><span class="icon">👥</span>團隊</button>
+  <button onclick="goTab('leave',this)"><span class="icon">🏖️</span>請假</button>
+</nav>
+
+<script>
+const COLORS=[
+  {bg:'#E6F1FB',fg:'#0C447C'},{bg:'#EAF3DE',fg:'#27500A'},
+  {bg:'#FAEEDA',fg:'#633806'},{bg:'#EEEDFE',fg:'#3C3489'},
+  {bg:'#E1F5EE',fg:'#085041'},{bg:'#FAECE7',fg:'#712B13'},
+  {bg:'#FBEAF0',fg:'#72243E'},{bg:'#FEF9E1',fg:'#6B5A00'},
+  {bg:'#E8F0FE',fg:'#1a3a7a'},{bg:'#F3E8FF',fg:'#5b1fa8'}
+];
+const DOW=['日','一','二','三','四','五','六'];
+const MN=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+const now=new Date();
+const CY=now.getFullYear(),CM=now.getMonth();
+let viewY=2026,viewM=5;
+let selIdx=0;
+
+function lsKey(k){return 'schedule_v2_'+k}
+function loadLS(k,def){try{const v=localStorage.getItem(lsKey(k));return v?JSON.parse(v):def;}catch(e){return def;}}
+function saveLS(k,v){try{localStorage.setItem(lsKey(k),JSON.stringify(v));}catch(e){}}
+
+// 员工名单，默认10个空名
+let empNames=loadLS('empNames',['','','','','','','','','','']);
+const sched=loadLS('sched',{});
+for(let i=0;i<10;i++){if(!sched[i])sched[i]={};}
+const leaves=loadLS('leaves',[]);
+
+function pad(n){return String(n).padStart(2,'0')}
+function dKey(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d)}
+function todayKey(){return dKey(now.getFullYear(),now.getMonth(),now.getDate())}
+function daysInM(y,m){return new Date(y,m+1,0).getDate()}
+
+function flashSaved(){
+  const dot=document.getElementById('saved-dot');
+  dot.classList.add('show');
+  setTimeout(()=>dot.classList.remove('show'),2000);
+}
+
+function updateClock(){
+  const d=new Date();
+  document.getElementById('clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
+  const days=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  document.getElementById('today-str').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日 '+days[d.getDay()];
+}
+
+function dismissBanner(){
+  document.getElementById('install-banner').style.display='none';
+  saveLS('banner','dismissed');
+}
+
+function goTab(id,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.bnav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='team') renderTeam();
+  if(id==='leave'){renderLeaveList();refreshLeaveEmp();}
+}
+
+// ── 员工名单 ──
+function renderEmpList(){
+  document.getElementById('emp-list').innerHTML=empNames.map((name,i)=>`
+    <div class="emp-row">
+      <div class="emp-num">${i+1}</div>
+      <input class="emp-input" type="text" value="${name}" placeholder="員工 ${i+1} 姓名" id="en-${i}" onchange="empNames[${i}]=this.value.trim()">
+    </div>`).join('');
+}
+
+function saveEmpNames(){
+  for(let i=0;i<10;i++){
+    const el=document.getElementById('en-'+i);
+    if(el) empNames[i]=el.value.trim();
+  }
+  saveLS('empNames',empNames);
+  flashSaved();
+  renderEmpChips();
+  refreshLeaveEmp();
+  alert('✓ 員工名單已儲存！');
+}
+
+function renderEmpChips(){
+  document.getElementById('emp-chips').innerHTML=empNames.map((name,i)=>{
+    if(!name) return `<button class="chip empty-chip" onclick="focusEmpInput(${i})">員工${i+1}</button>`;
+    return `<button class="chip${i===selIdx?' on':''}" onclick="pickEmp(${i})">${name}</button>`;
+  }).join('');
+}
+
+function focusEmpInput(i){
+  const el=document.getElementById('en-'+i);
+  if(el){el.focus();el.scrollIntoView({behavior:'smooth'});}
+}
+
+function pickEmp(i){selIdx=i;renderEmpChips();renderDays();}
+
+// ── 月份 ──
+function changeMonth(dir){
+  viewM+=dir;
+  if(viewM>11){viewM=0;viewY++;}
+  if(viewM<0){viewM=11;viewY--;}
+  updateNav();renderDays();
+}
+
+function updateNav(){
+  document.getElementById('month-lbl').textContent=viewY+'年'+MN[viewM];
+  const minY=2026,minM=5;
+  const maxTotalAbs=(CY-2026)*12+CM+5;
+  const pY=viewM===0?viewY-1:viewY,pM=viewM===0?11:viewM-1;
+  const nY=viewM===11?viewY+1:viewY,nM=viewM===11?0:viewM+1;
+  const pAbs=(pY-2026)*12+pM,nAbs=(nY-2026)*12+nM;
+  document.getElementById('btn-prev').disabled=pAbs<(minY-2026)*12+minM;
+  document.getElementById('btn-next').disabled=nAbs>maxTotalAbs;
+}
+
+// ── 班表 ──
+function renderDays(){
+  const n=daysInM(viewY,viewM);
+  const tk=todayKey();
+  let html='';
+  for(let d=1;d<=n;d++){
+    const key=dKey(viewY,viewM,d);
+    const dow=new Date(viewY,viewM,d).getDay();
+    const isT=key===tk,wk=dow===0||dow===6;
+    const data=sched[selIdx][key]||{on:false,s:'09:00',e:'17:00'};
+    let nc='day-name'+(isT?' td':wk?' wk':'');
+    const dl=isT?'今天':`週${DOW[dow]}`;
+    html+=`<div class="day-item">
+      <div class="day-top">
+        <div><span class="${nc}">${dl}</span><span class="day-date"> ${viewM+1}/${d}${wk?' · 休':''}${isT?' · 今':''}</span></div>
+        <button class="tog ${data.on?'on':'off'}" onclick="togDay('${key}',this)" aria-label="切換"></button>
+      </div>
+      <div id="tr-${key}" style="display:${data.on?'block':'none'}">
+        <div class="time-row">
+          <div class="time-block"><div class="time-lbl">入 上班</div>
+            <input class="time-input" type="time" value="${data.s}" id="s-${key}" step="300" onchange="syncTime('${key}')">
+          </div>
+          <div class="time-sep">→</div>
+          <div class="time-block"><div class="time-lbl">出 下班</div>
+            <input class="time-input" type="time" value="${data.e}" id="e-${key}" step="300" onchange="syncTime('${key}')">
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+  document.getElementById('days-list').innerHTML=html;
+}
+
+function togDay(key,btn){
+  if(!sched[selIdx][key]) sched[selIdx][key]={on:false,s:'09:00',e:'17:00'};
+  sched[selIdx][key].on=!sched[selIdx][key].on;
+  const on=sched[selIdx][key].on;
+  btn.className='tog '+(on?'on':'off');
+  document.getElementById('tr-'+key).style.display=on?'block':'none';
+  saveLS('sched',sched);flashSaved();
+}
+
+function syncTime(key){
+  if(!sched[selIdx][key]) return;
+  const s=document.getElementById('s-'+key),e=document.getElementById('e-'+key);
+  if(s) sched[selIdx][key].s=s.value;
+  if(e) sched[selIdx][key].e=e.value;
+}
+
+function saveSchedule(){
+  const n=daysInM(viewY,viewM);
+  for(let d=1;d<=n;d++) syncTime(dKey(viewY,viewM,d));
+  saveLS('sched',sched);flashSaved();
+  const name=empNames[selIdx]||('員工'+(selIdx+1));
+  alert('✓ '+name+' '+viewY+'年'+MN[viewM]+'班表已儲存！');
+  renderTeam();
+}
+
+// ── 团队 ──
+function isOnLeave(idx){
+  const name=empNames[idx];if(!name) return false;
+  const tk=todayKey();
+  return leaves.some(l=>l.emp===name&&l.start<=tk&&l.end>=tk);
+}
+
+function renderTeam(){
+  const tk=todayKey();
+  let avail=0,lv=0;
+  const rows=empNames.map((name,i)=>{
+    if(!name) return '';
+    const d=sched[i][tk],onLv=isOnLeave(i);
+    let badge,t='';
+    if(onLv){lv++;badge='<span class="badge by">請假</span>';}
+    else if(d&&d.on&&d.s){avail++;badge='<span class="badge bg">可上班</span>';t=d.s+'–'+d.e;}
+    else{badge='<span class="badge bn">未填</span>';}
+    const c=COLORS[i%COLORS.length];
+    const ini=name.replace(/\s/g,'').slice(0,2);
+    return `<div class="prow">
+      <div class="av" style="background:${c.bg};color:${c.fg}">${ini}</div>
+      <div class="pname">${name}</div>
+      <div class="ptime">${t}</div>${badge}
+    </div>`;
+  }).join('');
+  document.getElementById('cnt-avail').textContent=avail;
+  document.getElementById('cnt-leave').textContent=lv;
+  document.getElementById('team-list').innerHTML=rows||'<div class="empty">請先填寫員工名單</div>';
+}
+
+// ── 请假 ──
+function refreshLeaveEmp(){
+  const sel=document.getElementById('lv-emp');
+  if(!sel) return;
+  sel.innerHTML=empNames.filter(n=>n).map(n=>`<option>${n}</option>`).join('');
+}
+
+function renderLeaveList(){
+  const el=document.getElementById('leave-list');
+  if(!leaves.length){el.innerHTML='<div class="empty">暫無請假記錄</div>';return;}
+  el.innerHTML=leaves.map((l,i)=>`<div class="li">
+    <div class="ltop"><span class="ln">${l.emp}</span><button class="del" onclick="delLeave(${i})">×</button></div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <span class="badge by">${l.type}</span>
+      <span style="font-size:11px;color:var(--sub)">${l.start} ～ ${l.end}</span>
+    </div>
+    ${l.reason?`<div style="font-size:11px;color:var(--sub);margin-top:4px">${l.reason}</div>`:''}
+  </div>`).join('');
+}
+
+function submitLeave(){
+  const emp=document.getElementById('lv-emp').value;
+  const type=document.getElementById('lv-type').value;
+  const start=document.getElementById('lv-start').value;
+  const end=document.getElementById('lv-end').value;
+  const reason=document.getElementById('lv-reason').value.trim();
+  if(!emp){alert('請先填寫員工名單');return;}
+  if(!start||!end){alert('請選擇請假日期');return;}
+  if(end<start){alert('結束日期不能早於開始日期');return;}
+  leaves.unshift({emp,type,start,end,reason});
+  saveLS('leaves',leaves);renderLeaveList();
+  document.getElementById('lv-reason').value='';
+  alert('✓ 請假已提交並保存！');
+}
+
+function delLeave(i){
+  if(!confirm('確定刪除？')) return;
+  leaves.splice(i,1);saveLS('leaves',leaves);renderLeaveList();
+}
+
+// ── Init ──
+if(window.navigator.standalone||window.matchMedia('(display-mode: standalone)').matches){
+  document.getElementById('install-banner').style.display='none';
+}else{
+  if(loadLS('banner','')===('dismissed')) document.getElementById('install-banner').style.display='none';
+}
+
+const ts=dKey(now.getFullYear(),now.getMonth(),now.getDate());
+const mn='2026-06-01';
+document.getElementById('lv-start').value=ts<mn?mn:ts;
+document.getElementById('lv-end').value=ts<mn?mn:ts;
+refreshLeaveEmp();
+updateNav();renderEmpList();renderEmpChips();renderDays();renderTeam();updateClock();
+setInterval(updateClock,30000);
+</script>
+</body>
+</html>
